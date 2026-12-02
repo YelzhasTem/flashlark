@@ -6,13 +6,11 @@ import {
   Settings as SettingsIcon,
   ShieldCheck,
   User as UserIcon,
-  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { useT } from "@/lib/i18n";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,9 +24,6 @@ export function SiteHeader() {
   const [dark, setDark] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const navigate = useNavigate();
   const t = useT();
@@ -51,84 +46,29 @@ export function SiteHeader() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Usernames and avatars are hidden for now, so the header only needs to know
+  // whether to show the moderation link.
   useEffect(() => {
     let mounted = true;
+    if (!session) {
+      setIsAdmin(false);
+      return;
+    }
 
-    const loadUsername = async () => {
-      if (!session) {
-        setUsername("");
-        setDisplayName("");
-        setAvatarUrl(null);
-        setIsAdmin(false);
-        return;
-      }
-
-      const metadataUsername =
-        typeof session.user.user_metadata?.username === "string"
-          ? session.user.user_metadata.username.trim()
-          : "";
-      setUsername(metadataUsername);
-      setDisplayName(
-        typeof session.user.user_metadata?.display_name === "string"
-          ? session.user.user_metadata.display_name.trim()
-          : "",
-      );
-      setAvatarUrl(
-        typeof session.user.user_metadata?.avatar_url === "string"
-          ? session.user.user_metadata.avatar_url
-          : null,
-      );
-
-      const [{ data }, { data: adminRole }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("username, display_name, avatar_url")
-          .eq("user_id", session.user.id)
-          .maybeSingle(),
-        // Users can read only their own roles, so this just decides whether to
-        // show the moderation link; the admin page enforces access itself.
-        supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", session.user.id)
-          .eq("role", "admin")
-          .maybeSingle(),
-      ]);
-
-      if (!mounted) return;
-      setIsAdmin(Boolean(adminRole));
-      setUsername(data?.username ?? metadataUsername);
-      setDisplayName(data?.display_name ?? "");
-      setAvatarUrl(data?.avatar_url ?? null);
-    };
-
-    void loadUsername();
-
-    const handleUsernameUpdate = (event: Event) => {
-      const nextUsername = (event as CustomEvent<string>).detail;
-      if (typeof nextUsername === "string") setUsername(nextUsername);
-    };
-    const handleProfileUpdate = (event: Event) => {
-      const detail = (
-        event as CustomEvent<{
-          username?: string;
-          displayName?: string | null;
-          avatarUrl?: string | null;
-        }>
-      ).detail;
-
-      if (typeof detail?.username === "string") setUsername(detail.username);
-      if (detail?.displayName !== undefined) setDisplayName(detail.displayName ?? "");
-      if (detail?.avatarUrl !== undefined) setAvatarUrl(detail.avatarUrl);
-    };
-
-    window.addEventListener("flashlark:username-updated", handleUsernameUpdate);
-    window.addEventListener("flashlark:profile-updated", handleProfileUpdate);
+    // Users can read only their own roles, so this just decides whether to
+    // show the moderation link; the admin page enforces access itself.
+    void supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .eq("role", "admin")
+      .maybeSingle()
+      .then(({ data: adminRole }) => {
+        if (mounted) setIsAdmin(Boolean(adminRole));
+      });
 
     return () => {
       mounted = false;
-      window.removeEventListener("flashlark:username-updated", handleUsernameUpdate);
-      window.removeEventListener("flashlark:profile-updated", handleProfileUpdate);
     };
   }, [session]);
 
@@ -144,11 +84,7 @@ export function SiteHeader() {
     navigate({ to: "/auth", search: { mode: "login" } });
   };
 
-  const accountName =
-    displayName || username || session?.user.email?.split("@")[0] || "Flashlark account";
-  const accountUsername = username ? `@${username}` : null;
   const accountEmail = session?.user.email ?? "";
-  const avatarFallback = (displayName || username || "ME").slice(0, 2).toUpperCase();
   const isSignedIn = Boolean(session);
   const isSignedOut = authReady && !session;
 
@@ -255,12 +191,9 @@ export function SiteHeader() {
                   aria-label="Open account menu"
                   className="inline-flex h-9 w-9 items-center justify-center rounded-full outline-none ring-offset-background transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
-                  <Avatar className="h-9 w-9 border border-border">
-                    <AvatarImage src={avatarUrl ?? undefined} alt={accountName} />
-                    <AvatarFallback className="text-xs font-semibold">
-                      {avatarFallback}
-                    </AvatarFallback>
-                  </Avatar>
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-secondary text-muted-foreground">
+                    <UserIcon className="h-4 w-4" />
+                  </span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-[min(19rem,calc(100vw-2rem))] p-2">
                   <DropdownMenuItem asChild className="md:hidden">
@@ -274,37 +207,16 @@ export function SiteHeader() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="md:hidden" />
                   <DropdownMenuLabel className="flex flex-col items-center px-4 py-4 text-center font-normal">
-                    <Avatar className="mb-3 h-16 w-16 border border-border">
-                      <AvatarImage src={avatarUrl ?? undefined} alt={accountName} />
-                      <AvatarFallback className="text-lg font-semibold">
-                        {avatarFallback}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="max-w-full truncate text-base font-semibold text-foreground">
-                      {accountName}
+                    <span className="text-xs text-muted-foreground">Signed in as</span>
+                    <span className="mt-0.5 max-w-full truncate text-sm font-semibold text-foreground">
+                      {accountEmail || "Flashlark account"}
                     </span>
-                    {accountEmail ? (
-                      <span className="mt-0.5 max-w-full truncate text-xs text-muted-foreground">
-                        {accountEmail}
-                      </span>
-                    ) : null}
-                    {accountUsername ? (
-                      <span className="mt-1 max-w-full truncate text-xs text-muted-foreground">
-                        {accountUsername}
-                      </span>
-                    ) : null}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="px-3 py-2.5">
                     <Link to="/profile">
                       <UserIcon className="h-4 w-4" />
                       {t("nav.profile")}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="px-3 py-2.5">
-                    <Link to="/friends">
-                      <Users className="h-4 w-4" />
-                      {t("nav.friends")}
                     </Link>
                   </DropdownMenuItem>
                   {isAdmin ? (
