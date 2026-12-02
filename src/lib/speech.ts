@@ -110,11 +110,20 @@ export function stopSpeaking() {
 
 export type SpeakResult = "done" | "interrupted" | "no-voice" | "unsupported";
 
+export type SpeakOptions = {
+  /** Speech speed, 1 is the engine's normal pace. Defaults to a slightly slower 0.95. */
+  rate?: number;
+};
+
 /**
  * Reads text aloud in the given language, stopping anything already being read. Long text is
  * read piece by piece so engines that cut off long utterances still read all of it.
  */
-export async function speakText(text: string, language: LearningLanguage): Promise<SpeakResult> {
+export async function speakText(
+  text: string,
+  language: LearningLanguage,
+  options: SpeakOptions = {},
+): Promise<SpeakResult> {
   const speech = synth();
   if (!speech || !isSpeechSupported()) return "unsupported";
   const pieces = splitTextForSpeech(text);
@@ -148,7 +157,7 @@ export async function speakText(text: string, language: LearningLanguage): Promi
       const utterance = new SpeechSynthesisUtterance(piece);
       utterance.lang = voice?.lang ?? locale;
       if (voice) utterance.voice = voice;
-      utterance.rate = 0.95;
+      utterance.rate = options.rate ?? 0.95;
       utterance.onend = () => {
         remaining--;
         if (remaining === 0) resolve(run === speakRun ? "done" : "interrupted");
@@ -163,8 +172,12 @@ export async function speakText(text: string, language: LearningLanguage): Promi
 }
 
 /** Speaks text and tells the user when the device has no voice for the language. */
-export async function speakAloud(text: string, language: LearningLanguage) {
-  const result = await speakText(text, language);
+export async function speakAloud(
+  text: string,
+  language: LearningLanguage,
+  options: SpeakOptions = {},
+) {
+  const result = await speakText(text, language, options);
   if (result === "no-voice") {
     toast.error(
       `This device has no ${getLearningLanguageOption(language).label} voice. You can add one in the system speech settings.`,

@@ -28,6 +28,7 @@ import {
   Zap,
   Highlighter,
   Hourglass,
+  Headphones,
   Globe2,
   Download,
   Repeat,
@@ -483,6 +484,12 @@ function DeckPage() {
                   icon: Keyboard,
                   title: "Typed translation",
                   desc: "Active recall with fuzzy matching.",
+                },
+                {
+                  to: "/listen/$deckId",
+                  icon: Headphones,
+                  title: "Listening",
+                  desc: "Hear the word, then type it or its meaning.",
                 },
                 {
                   to: "/speed/$deckId",
