@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { LegalLinks } from "@/components/LegalLinks";
-import { DailyReminderCard } from "@/components/DailyReminderCard";
+import { StudyRemindersCard } from "@/components/StudyRemindersCard";
 import { ArrowLeft, Settings, UserRound } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ function SettingsPage() {
           </p>
         </section>
 
-        <DailyReminderCard />
+        <StudyRemindersCard />
 
         <section className="rounded-3xl border border-border bg-card p-6">
           <h2 className="font-display text-xl">About</h2>

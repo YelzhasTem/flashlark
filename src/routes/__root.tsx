@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { RecallNotifier } from "@/components/RecallNotifier";
+import { ReminderScheduler } from "@/components/ReminderScheduler";
 import { LanguageProvider } from "@/lib/i18n";
 import { AuthGate } from "@/components/AuthGate";
 import { playButtonSound } from "@/lib/sounds";
@@ -196,6 +197,7 @@ function RootComponent() {
         </AuthGate>
         <OfflineBanner />
         <RecallNotifier />
+        <ReminderScheduler />
         <AiConsentDialog />
         <Toaster />
       </LanguageProvider>

@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { LegalLinks } from "@/components/LegalLinks";
 import { StreakCard } from "@/components/StreakCard";
 import { ReviewForecastCard } from "@/components/ReviewForecastCard";
+import { ReminderPromptCard } from "@/components/ReminderPromptCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1419,6 +1420,9 @@ function Home() {
         <section className="md:hidden mb-10">
           <StreakCard />
         </section>
+
+        {/* One-tap study reminders (iOS app only) */}
+        {decks.some((deck) => deck.cards.length > 0) && <ReminderPromptCard />}
 
         {/* Review forecast */}
         {decks.length > 0 && <ReviewForecastCard decks={decks} />}
