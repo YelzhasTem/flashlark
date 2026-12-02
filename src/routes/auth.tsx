@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { Session } from "@supabase/supabase-js";
-import { Loader2 } from "lucide-react";
+import { BookOpenCheck, Loader2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LegalLinks } from "@/components/LegalLinks";
 import { MINIMUM_AGE } from "@/lib/legal";
-import { isNativeApp } from "@/lib/native";
+import { isNativeApp, markReturningUser } from "@/lib/native";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -18,8 +18,6 @@ export const Route = createFileRoute("/auth")({
   }),
   component: AuthPage,
 });
-
-const USERNAME_RE = /^[a-z0-9_]{3,24}$/;
 
 function getAuthErrorMessage(err: unknown) {
   const message = typeof err === "object" && err !== null ? Reflect.get(err, "message") : "";
@@ -70,8 +68,6 @@ function AuthPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -121,17 +117,6 @@ function AuthPage() {
 
     try {
       if (mode === "signup") {
-        const normalizedUsername = username.trim().toLowerCase();
-        if (!normalizedUsername) {
-          toast.error("Choose a username.");
-          return;
-        }
-
-        if (!USERNAME_RE.test(normalizedUsername)) {
-          toast.error("Use 3-24 lowercase letters, numbers, or underscores for username.");
-          return;
-        }
-
         if (!acceptedTerms) {
           toast.error(
             `Confirm that you are ${MINIMUM_AGE} or older and accept the Terms of Use and Privacy Policy.`,
@@ -139,32 +124,20 @@ function AuthPage() {
           return;
         }
 
-        const { data: usernameAvailable, error: usernameCheckError } = await supabase.rpc(
-          "is_username_available",
-          { _username: normalizedUsername },
-        );
-
-        if (usernameCheckError) throw usernameCheckError;
-        if (!usernameAvailable) {
-          toast.error("This username is already taken. Try another one.");
-          return;
-        }
-
         const { data, error } = await supabase.auth.signUp({
           email: normalizedEmail,
           password,
           options: {
+            // No username or name is asked for: the database gives every new account a
+            // private placeholder username, and nicknames are hidden in the app for now.
             emailRedirectTo: `${window.location.origin}/dashboard`,
-            data: {
-              username: normalizedUsername,
-              display_name: displayName.trim() || normalizedUsername,
-            },
           },
         });
 
         if (error) throw error;
 
         if (data.session) {
+          markReturningUser();
           toast.success("Account created.");
           await navigate({ to: "/dashboard" });
         } else {
@@ -183,6 +156,7 @@ function AuthPage() {
 
         if (error) throw error;
 
+        markReturningUser();
         toast.success("You are signed in.");
         await navigate({ to: "/dashboard" });
       }
@@ -270,47 +244,32 @@ function AuthPage() {
           </div>
         ) : (
           <>
-            <h1 className="mt-4 text-2xl font-bold tracking-tight">
-              {mode === "login" ? "Sign in" : "Sign up"}
+            {!isWebsite && (
+              <div className="mb-6 flex flex-col items-center text-center">
+                <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+                  <BookOpenCheck className="h-7 w-7" strokeWidth={2.25} />
+                </span>
+                <p className="mt-4 font-display text-2xl font-bold tracking-tight">
+                  {mode === "login" ? "Welcome back" : "Welcome to Flashlark"}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Learn words with flashcards. Flashlark brings each word back right before you
+                  would forget it.
+                </p>
+              </div>
+            )}
+            <h1 className={`${isWebsite ? "mt-4 " : ""}text-2xl font-bold tracking-tight`}>
+              {mode === "login" ? "Sign in" : "Create your free account"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {mode === "login"
                 ? isWebsite
                   ? "Sign in with email and password or Google."
                   : "Sign in with your email and password."
-                : "Create an account to save your progress."}
+                : "Just your email and a password."}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              {mode === "signup" && (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
-                    <Input
-                      id="username"
-                      required
-                      autoComplete="username"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                      placeholder="ielts_master"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      3-24 lowercase letters, numbers, or underscores.
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Your name"
-                    />
-                  </div>
-                </>
-              )}
-
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input

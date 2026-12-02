@@ -24,7 +24,7 @@ export function BlockedUsersCard() {
     try {
       await unblock({ data: { userId: user.userId } });
       setUsers((prev) => (prev ?? []).filter((item) => item.userId !== user.userId));
-      toast.success(`${user.name} is unblocked.`);
+      toast.success("User unblocked.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not unblock this user.");
     } finally {

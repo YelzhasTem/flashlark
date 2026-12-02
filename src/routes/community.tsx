@@ -481,7 +481,8 @@ function CommunityPage() {
             </select>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            {(["search", "trending", "following", "saved"] as const).map((tab) => (
+            {/* "Following" creators is hidden while usernames are switched off. */}
+            {(["search", "trending", "saved"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
