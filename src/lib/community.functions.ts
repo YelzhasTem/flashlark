@@ -83,8 +83,10 @@ function ratingFor(deck: Pick<CommunityDeckRow, "rating_sum" | "rating_count">) 
   return deck.rating_count ? Number((deck.rating_sum / deck.rating_count).toFixed(1)) : 0;
 }
 
-function authorName(profile?: ProfileRow) {
-  return profile?.username || profile?.display_name || "Flashlark creator";
+// Usernames and avatars are hidden for now: Flashlark is not a competition between
+// learners, so every author is shown with the same neutral label.
+function authorName(_profile?: ProfileRow) {
+  return "Flashlark creator";
 }
 
 function ratingForCollection(
@@ -700,7 +702,7 @@ export const getCreatorProfile = createServerFn({ method: "GET" })
       profile: {
         userId: data.userId,
         username: authorName(profile),
-        avatarUrl: profile?.avatar_url ?? null,
+        avatarUrl: null,
         totalLearners: publicDecks.reduce((sum, deck) => sum + deck.totalLearners, 0),
         totalLikes: publicDecks.reduce((sum, deck) => sum + deck.likes, 0),
         followers: followers ?? 0,

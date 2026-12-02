@@ -97,3 +97,23 @@ export async function setDailyReminder(time: ReminderTime | null): Promise<boole
   });
   return true;
 }
+
+// Remembers on this device that someone has signed in before, so the app can open
+// on "Sign in" for returning people and on "Sign up" for a first launch.
+const RETURNING_USER_KEY = "flashlark:returning-user";
+
+export function markReturningUser() {
+  try {
+    localStorage.setItem(RETURNING_USER_KEY, "1");
+  } catch {
+    // Storage can be unavailable (private mode); the app then defaults to sign up.
+  }
+}
+
+export function isReturningUser(): boolean {
+  try {
+    return localStorage.getItem(RETURNING_USER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
