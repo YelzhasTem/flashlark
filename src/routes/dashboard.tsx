@@ -742,7 +742,7 @@ function Home() {
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
               {t("home.kicker")}
             </p>
-            <h1 className="font-display text-4xl md:text-6xl font-extrabold leading-[1.05] tracking-tight text-foreground">
+            <h1 className="font-display text-3xl md:text-6xl font-extrabold leading-[1.05] tracking-tight text-foreground">
               {t("home.title.1")} <br />
               <span className="text-primary">{t("home.title.2")}</span> {t("home.title.3")}
             </h1>
@@ -1437,8 +1437,19 @@ function Home() {
           </div>
 
           {decks.length === 0 ? (
-            <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 p-16 text-center">
-              <p className="text-muted-foreground">{t("home.empty")}</p>
+            <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 px-6 py-12 text-center md:p-16">
+              <p className="font-display text-xl font-semibold">Start with your first deck</p>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                Make your own deck in a minute, or take a ready-made one from the community.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Button className="rounded-full" onClick={() => setOpen(true)}>
+                  <Plus className="h-4 w-4" /> {t("home.newDeck")}
+                </Button>
+                <Button asChild variant="outline" className="rounded-full bg-card">
+                  <Link to="/community">Browse ready-made decks</Link>
+                </Button>
+              </div>
             </div>
           ) : query && filteredDecks.length === 0 ? (
             <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 p-16 text-center">
