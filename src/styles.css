@@ -78,51 +78,59 @@
   --ring: oklch(0.54 0.25 290);
 }
 
-/* Apple-inspired dark theme: museum-gallery near-black + Action Blue accent */
+/* "Midnight indigo" dark theme: deep blue-violet surfaces, accent taken
+   from the app icon (violet -> blue). Same font and radius as the light theme. */
 .dark {
-  --radius: 0.6875rem; /* 11px — Apple md radius */
+  --background: #0D0E1A;
+  --foreground: #EEF0FF;
 
-  font-family: "SF Pro Text", "SF Pro Display", system-ui, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --card: #161829;
+  --card-foreground: #EEF0FF;
+  --popover: #1A1C30;
+  --popover-foreground: #EEF0FF;
 
-  /* Surface-black canvas, on-dark body */
-  --background: oklch(0 0 0);                    /* #000000 */
-  --foreground: oklch(1 0 0);                    /* #ffffff */
+  /* Text-safe violet: 4.97:1 on background, 4.55:1 on cards.
+     Filled primary surfaces use the darker gradient below for white text. */
+  --primary: #7C6CFF;
+  --primary-foreground: #FFFFFF;
 
-  /* surface-tile-1 #272729 */
-  --card: oklch(0.245 0.003 286);
-  --card-foreground: oklch(1 0 0);
-  --popover: oklch(0.245 0.003 286);
-  --popover-foreground: oklch(1 0 0);
+  --secondary: #1F2237;
+  --secondary-foreground: #EEF0FF;
 
-  /* primary-on-dark #2997ff */
-  --primary: oklch(0.7 0.16 250);
-  --primary-foreground: oklch(1 0 0);
+  --muted: #1F2237;
+  --muted-foreground: #A3A8C8;                   /* 7.5:1 on cards */
 
-  /* surface-tile-2 #2a2a2c */
-  --secondary: oklch(0.258 0.003 286);
-  --secondary-foreground: oklch(1 0 0);
-
-  /* surface-tile-3 #252527 */
-  --muted: oklch(0.238 0.003 286);
-  --muted-foreground: oklch(0.83 0 0);           /* body-muted #cccccc */
-
-  --accent: oklch(0.7 0.16 250);
-  --accent-foreground: oklch(1 0 0);
+  /* White text on it 4.2:1; as text on background 4.5:1 */
+  --accent: #7466F5;
+  --accent-foreground: #FFFFFF;
 
   --success: oklch(0.6 0.13 155);
   --warning: oklch(0.78 0.16 70);
   --destructive: oklch(0.6 0.22 27);
+  --destructive-foreground: #FFFFFF;
 
-  /* hairline #e0e0e0 at low opacity for Apple-thin dividers */
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.7 0.16 250);
+  --border: rgba(170, 175, 255, 0.12);
+  --input: rgba(170, 175, 255, 0.16);
+  --ring: #8F82FF;
+
+  --primary-gradient: linear-gradient(135deg, #6A55F0 0%, #1F78C9 100%); /* white text >= 4.6:1 at both ends */
+
+  --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 1px 0 rgba(170, 175, 255, 0.06) inset, 0 12px 40px rgba(0, 0, 0, 0.45);
+
+  color-scheme: dark;
 }
 
-.dark h1, .dark h2, .dark h3, .dark h4, .dark .font-display {
-  font-family: "SF Pro Display", system-ui, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+/* Filled primary elements (buttons, today's streak day, chart bars, card back)
+   get the icon gradient in dark mode. */
+.dark .bg-primary {
+  background-image: var(--primary-gradient);
+}
+
+/* Front of the study card: soft violet glow */
+.dark .flip-face:not(.flip-face--back) {
+  background-image: linear-gradient(160deg, #23264A 0%, #191B33 100%);
+  box-shadow: 0 0 0 1px rgba(143, 130, 255, 0.22), 0 20px 60px rgba(110, 90, 255, 0.22);
 }
 
 @layer base {
