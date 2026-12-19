@@ -7,7 +7,13 @@ import { recordTextAnswer, prioritise, useDeckStats, accuracyFor } from "@/lib/s
 import { beginStudySession, prepareStudySession, studyContentVersion } from "@/lib/study-session";
 import { playCorrectSound, playWrongSound } from "@/lib/sounds";
 import { useDeckShuffleEnabled } from "@/lib/shuffle-settings";
-import { isSpeechSupported, prepareSpeech, speakAloud, stopSpeaking } from "@/lib/speech";
+import {
+  isSpeechSupported,
+  prefetchSpeech,
+  prepareSpeech,
+  speakAloud,
+  stopSpeaking,
+} from "@/lib/speech";
 import { SiteHeader } from "@/components/SiteHeader";
 import { StudyDeckFallback } from "@/components/StudyDeckFallback";
 import { SpeakButton } from "@/components/SpeakButton";
@@ -108,6 +114,16 @@ function ListenPage() {
     const byId = new Map(baseQueue.map((card) => [card.id, card]));
     return orderIds.map((id) => byId.get(id)).filter((card): card is Card => Boolean(card));
   }, [baseQueue, orderIds]);
+
+  // Load this word and the next one ahead, so Play starts at once.
+  const upcomingKey = [queue[idx]?.id, queue[idx + 1]?.id].join("|");
+  useEffect(() => {
+    if (!deck) return;
+    for (const card of [queue[idx], queue[idx + 1]]) {
+      if (card) prefetchSpeech(card.term, deck.targetLanguage);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [upcomingKey]);
 
   useEffect(() => {
     if (!deck) return;

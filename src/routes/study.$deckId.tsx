@@ -13,7 +13,13 @@ import { StudyDeckFallback } from "@/components/StudyDeckFallback";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Check, X, Shuffle, RotateCcw, Repeat, Star, Volume2 } from "lucide-react";
 import { SpeakButton } from "@/components/SpeakButton";
-import { isSpeechSupported, speakAloud, stopSpeaking, useAutoSpeak } from "@/lib/speech";
+import {
+  isSpeechSupported,
+  prefetchSpeech,
+  speakAloud,
+  stopSpeaking,
+  useAutoSpeak,
+} from "@/lib/speech";
 import { rateDeck } from "@/lib/community.functions";
 
 export const Route = createFileRoute("/study/$deckId")({
@@ -122,6 +128,19 @@ function StudyPage() {
   const visibleSpeechKey = visibleSpeech
     ? `${order[idx]}|${flipped}|${reverseSides}|${visibleSpeech.text}`
     : "";
+  // Load both sides of the card on screen and the next card's front, so the speaker plays at once.
+  const nextCard = deck?.cards.find((c) => c.id === order[idx + 1]);
+  const prefetchKey = [visibleCard?.id, nextCard?.id, reverseSides].join("|");
+  useEffect(() => {
+    if (!deck || !visibleCard) return;
+    const sides = [
+      cardSideSpeech(deck, visibleCard, reverseSides, false),
+      cardSideSpeech(deck, visibleCard, reverseSides, true),
+      ...(nextCard ? [cardSideSpeech(deck, nextCard, reverseSides, false)] : []),
+    ];
+    for (const side of sides) prefetchSpeech(side.text, side.language);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefetchKey]);
   const lastSpokenKeyRef = useRef("");
   useEffect(() => {
     if (!autoSpeak || !visibleSpeech || visibleSpeechKey === lastSpokenKeyRef.current) return;

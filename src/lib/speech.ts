@@ -187,44 +187,81 @@ function cloudKey(text: string, language: LearningLanguage, speed: string) {
   return `${language}\u0000${speed}\u0000${text.replace(/\s+/g, " ").trim()}`;
 }
 
-async function fetchCloudAudio(
+// Requests already on their way, so a tap during a prefetch waits for it instead of asking again.
+const cloudInFlight = new Map<string, Promise<string | null>>();
+
+function rememberCloudAudio(key: string, url: string) {
+  cloudAudioCache.set(key, url);
+  if (cloudAudioCache.size > CLOUD_CACHE_LIMIT) {
+    const oldest = cloudAudioCache.keys().next().value;
+    if (oldest !== undefined) cloudAudioCache.delete(oldest);
+  }
+}
+
+function requestCloudAudio(
   text: string,
   language: LearningLanguage,
   speed: "normal" | "slow",
 ): Promise<string | null> {
   const key = cloudKey(text, language, speed);
   const cached = cloudAudioCache.get(key);
-  if (cached) return cached;
-  if (cloudMisses.has(key)) return null;
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) return null;
+  if (cached) return Promise.resolve(cached);
+  if (cloudMisses.has(key)) return Promise.resolve(null);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve(null);
+  const running = cloudInFlight.get(key);
+  if (running) return running;
 
+  const request = (async () => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return null;
+      const result = await getCloudSpeechAudio({ data: { text, language, speed } });
+      if (!result.audio) {
+        cloudMisses.add(key);
+        return null;
+      }
+      const url = `data:audio/mpeg;base64,${result.audio}`;
+      rememberCloudAudio(key, url);
+      return url;
+    } catch {
+      return null;
+    } finally {
+      cloudInFlight.delete(key);
+    }
+  })();
+  cloudInFlight.set(key, request);
+  return request;
+}
+
+async function fetchCloudAudio(
+  text: string,
+  language: LearningLanguage,
+  speed: "normal" | "slow",
+): Promise<string | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const result = await Promise.race([
-      getCloudSpeechAudio({ data: { text, language, speed } }),
+    return await Promise.race([
+      requestCloudAudio(text, language, speed),
       new Promise<null>((resolve) => {
         timer = setTimeout(() => resolve(null), CLOUD_TIMEOUT_MS);
       }),
     ]);
-    if (!result) return null;
-    if (!result.audio) {
-      cloudMisses.add(key);
-      return null;
-    }
-    const url = `data:audio/mpeg;base64,${result.audio}`;
-    cloudAudioCache.set(key, url);
-    if (cloudAudioCache.size > CLOUD_CACHE_LIMIT) {
-      const oldest = cloudAudioCache.keys().next().value;
-      if (oldest !== undefined) cloudAudioCache.delete(oldest);
-    }
-    return url;
-  } catch {
-    return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Loads the natural-voice recording for text that is likely to be played soon (the card on
+ * screen), so the speaker button plays at once instead of waiting for the server.
+ */
+export function prefetchSpeech(
+  text: string,
+  language: LearningLanguage,
+  options: SpeakOptions = {},
+) {
+  if (!text.trim() || !isSpeechSupported()) return;
+  void requestCloudAudio(text, language, cloudSpeed(options));
 }
 
 /** Plays a recording; resolves "done", "interrupted", or null when it could not start. */

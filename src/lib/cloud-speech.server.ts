@@ -4,6 +4,7 @@
 // cost inside Google's free tier. Any problem returns null and the app uses the phone's voice.
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getRequest } from "@tanstack/react-start/server";
 import type { LearningLanguage } from "@/lib/languages";
 
 export type CloudSpeechSpeed = "normal" | "slow";
@@ -41,6 +42,17 @@ function getAdminClient() {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   return adminClient;
+}
+
+// On Vercel the request carries waitUntil, which keeps the function alive for background work.
+function runAfterResponse(work: Promise<unknown>) {
+  const guarded = work.catch(() => console.error("[Cloud speech] Could not cache audio."));
+  try {
+    const request = getRequest() as Request & { waitUntil?: (promise: Promise<unknown>) => void };
+    request?.waitUntil?.(guarded);
+  } catch {
+    // No request context: the promise still runs.
+  }
 }
 
 export function isCloudSpeechConfigured() {
@@ -126,10 +138,15 @@ export async function getCloudSpeech(options: {
     const audio = await synthesizeWithGoogle(text, options.language, options.speed);
     if (!audio) return null;
 
-    const { error: uploadError } = await client.storage
-      .from(BUCKET)
-      .upload(path, Buffer.from(audio, "base64"), { contentType: "audio/mpeg", upsert: true });
-    if (uploadError) console.error("[Cloud speech] Could not cache audio.");
+    // Answer right away and save the recording in the background.
+    runAfterResponse(
+      client.storage
+        .from(BUCKET)
+        .upload(path, Buffer.from(audio, "base64"), { contentType: "audio/mpeg", upsert: true })
+        .then(({ error: uploadError }) => {
+          if (uploadError) console.error("[Cloud speech] Could not cache audio.");
+        }),
+    );
     return audio;
   } catch {
     console.error("[Cloud speech] Request failed.");
