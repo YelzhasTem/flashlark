@@ -2,13 +2,13 @@
 // third-party AI. Every AI request goes through executeAiRequest, which asks once per device via
 // the dialog mounted in the root layout (AiConsentDialog).
 
-const STORAGE_KEY = "lingocards.aiConsent.v1";
+const STORAGE_KEY = "lingocards.aiConsent.v2";
 
 export const AI_CONSENT_DECLINED_MESSAGE =
   "You did not allow AI features. Try again and tap Allow to use them.";
 
 const FALLBACK_PROMPT =
-  "Flashlark sends the words, text, web page or image you submit to Google's Gemini API to create the result. Your email and account details are not sent. Allow AI features?";
+  "Flashlark sends the words, text, web page or image you submit to OpenAI's API to create the result. Your email and account details are not sent. Allow AI features?";
 
 type Listener = (open: boolean) => void;
 

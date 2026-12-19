@@ -26,7 +26,7 @@ import { CARD_SIDE_MAX_LENGTH } from "@/lib/card-limits";
 
 type DeckCard = { term: string; definition: string };
 type DeckPayload = { name?: string; description?: string; cards?: DeckCard[] };
-type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
+type AiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
 
 const DeckCardOutputSchema = z.object({
   term: z.string(),
@@ -40,20 +40,26 @@ const DeckPayloadOutputSchema = z.object({
 const ImportedCardsOutputSchema = z.object({
   cards: z.array(DeckCardOutputSchema).max(150).optional(),
 });
-const GeminiResponseSchema = z.object({
-  candidates: z
+const OpenAiResponseSchema = z.object({
+  choices: z
     .array(
       z.object({
-        content: z
-          .object({ parts: z.array(z.object({ text: z.string().optional() })).optional() })
+        message: z
+          .object({
+            content: z
+              .union([z.string(), z.array(z.object({ text: z.string().optional() }))])
+              .nullable()
+              .optional(),
+          })
           .optional(),
-        finishReason: z.string().optional(),
+        finish_reason: z.string().nullable().optional(),
       }),
     )
     .optional(),
 });
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-6-luna";
+const OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions";
 const MAX_DECK_NAME = 120;
 // Longer AI output is dropped rather than cut mid-sentence; the prompts ask for short cards.
 const CARD_LENGTH_RULE = ` Every term and every definition must be at most ${CARD_SIDE_MAX_LENGTH} characters.`;
@@ -62,13 +68,13 @@ const MAX_DECK_CARDS = 100;
 const MAX_TRANSLATION_OPTIONS = 1;
 const MAX_MANUAL_IMPORT_TEXT = 6000;
 const MAX_IMAGE_BASE64_LENGTH = Math.ceil(MAX_IMPORT_IMAGE_BYTES / 3) * 4 + 4;
-const MAX_GEMINI_RESPONSE_BYTES = 1_000_000;
-const GEMINI_TIMEOUT_MS = 25_000;
+const MAX_AI_RESPONSE_BYTES = 1_000_000;
+const AI_TIMEOUT_MS = 25_000;
 const LearningLanguageInput = z.enum(LEARNING_LANGUAGE_CODES).default("en");
 const OptionalLearningLanguageInput = z.enum(LEARNING_LANGUAGE_CODES).optional();
 const IdempotencyKeyInput = z.string().uuid();
 
-const GEMINI_ENDPOINT_CONFIG: Record<
+const AI_ENDPOINT_CONFIG: Record<
   AiEndpointName,
   { maxOutputTokens: number; temperature: number; maxPromptChars: number }
 > = {
@@ -203,8 +209,8 @@ function cleanImportedCards(cards: unknown) {
   return cleanedCards;
 }
 
-function getGeminiApiKey() {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+function getOpenAiApiKey() {
+  const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new AiOperationError(503, "AI_PROVIDER_NOT_CONFIGURED", "AI is temporarily unavailable.");
   }
@@ -219,31 +225,31 @@ function stripJsonFence(raw: string) {
     .trim();
 }
 
-function getGeminiText(json: z.infer<typeof GeminiResponseSchema>) {
-  return (
-    json.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? "")
-      .join("")
-      .trim() ?? ""
-  );
+function getOpenAiText(json: z.infer<typeof OpenAiResponseSchema>) {
+  const content = json.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content.trim();
+  return (content ?? [])
+    .map((part) => part.text ?? "")
+    .join("")
+    .trim();
 }
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function isRetryableGeminiStatus(status: number) {
+function isRetryableAiStatus(status: number) {
   return status === 429 || status === 503;
 }
 
-async function callGeminiParts(
+async function callAiParts(
   endpointName: AiEndpointName,
   system: string,
-  parts: GeminiPart[],
+  parts: AiPart[],
   options?: { json?: boolean },
 ) {
-  const apiKey = getGeminiApiKey();
-  const endpointConfig = GEMINI_ENDPOINT_CONFIG[endpointName];
+  const apiKey = getOpenAiApiKey();
+  const endpointConfig = AI_ENDPOINT_CONFIG[endpointName];
   const promptChars =
     system.length +
     parts.reduce((total, part) => total + ("text" in part ? part.text.length : 0), 0);
@@ -251,40 +257,46 @@ async function callGeminiParts(
     throw new AiOperationError(413, "AI_PROMPT_TOO_LARGE", "This input is too large.");
   }
 
-  const providerEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const userContent = parts.map((part) =>
+    "text" in part
+      ? { type: "text" as const, text: part.text }
+      : {
+          type: "image_url" as const,
+          image_url: { url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}` },
+        },
+  );
+  // Older GPT-4 models take temperature; newer reasoning models take reasoning_effort instead.
+  const isLegacyModel = OPENAI_MODEL.startsWith("gpt-4");
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
     try {
-      const res = await fetch(providerEndpoint, {
+      const res = await fetch(OPENAI_ENDPOINT, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: system }],
-          },
-          contents: [
-            {
-              role: "user",
-              parts,
-            },
+          model: OPENAI_MODEL,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: userContent },
           ],
-          generationConfig: {
-            temperature: endpointConfig.temperature,
-            maxOutputTokens: endpointConfig.maxOutputTokens,
-            ...(options?.json ? { responseMimeType: "application/json" } : {}),
-          },
+          max_completion_tokens: endpointConfig.maxOutputTokens,
+          ...(isLegacyModel
+            ? { temperature: endpointConfig.temperature }
+            : { reasoning_effort: "none" }),
+          ...(options?.json ? { response_format: { type: "json_object" } } : {}),
+          store: false,
         }),
         signal: controller.signal,
       });
 
       if (res.ok) {
-        const responseText = await readResponseText(res, MAX_GEMINI_RESPONSE_BYTES);
-        const json = GeminiResponseSchema.parse(JSON.parse(responseText));
-        return getGeminiText(json);
+        const responseText = await readResponseText(res, MAX_AI_RESPONSE_BYTES);
+        const json = OpenAiResponseSchema.parse(JSON.parse(responseText));
+        return getOpenAiText(json);
       }
 
       await res.body?.cancel();
@@ -299,7 +311,7 @@ async function callGeminiParts(
         throw new AiOperationError(502, "AI_PROVIDER_AUTH", "The AI provider is unavailable.");
       }
 
-      if (isRetryableGeminiStatus(res.status)) {
+      if (isRetryableAiStatus(res.status)) {
         if (attempt === 0) await wait(900);
         continue;
       }
@@ -337,13 +349,13 @@ async function callGeminiParts(
   );
 }
 
-async function callGemini(
+async function callAi(
   endpointName: AiEndpointName,
   system: string,
   user: string,
   options?: { json?: boolean },
 ) {
-  return callGeminiParts(endpointName, system, [{ text: user }], options);
+  return callAiParts(endpointName, system, [{ text: user }], options);
 }
 
 async function readResponseText(response: globalThis.Response, maxBytes: number) {
@@ -518,7 +530,7 @@ export const generateStudyText = createServerFn({ method: "POST" })
           `Write only in ${learning.label}. Do not add translations, explanations, vocabulary lists, or headings.\n\n` +
           `${data.deckName ? `Deck topic: ${data.deckName}.\n` : ""}` +
           `Words: ${data.words.join(", ")}.`;
-        const text = cleanText(await callGemini("generateStudyText", system, user), 3_000);
+        const text = cleanText(await callAi("generateStudyText", system, user), 3_000);
         if (!text)
           throw new AiOperationError(502, "AI_PROVIDER_EMPTY", "AI returned an empty response.");
         return { text };
@@ -560,7 +572,7 @@ export const generateDeckWithAI = createServerFn({ method: "POST" })
         const user =
           `Create a deck of exactly ${data.count} ${learning.label} words or phrases about "${data.topic}" at level ${data.level}. ` +
           `For every card, return only one short ${definition.label} translation. Do not include second meanings, synonyms, slash-separated variants, comma-separated variants, or parentheses. The deck name must be only the concise topic name in English, without added words like Deck, Vocabulary, Words, Flashcards, Cards, or List. Do not create a deck description. Return strict JSON only.`;
-        const raw = await callGemini("generateDeckWithAI", system, user, { json: true });
+        const raw = await callAi("generateDeckWithAI", system, user, { json: true });
         const parsed = parseJsonResponse<DeckPayload>(
           raw,
           DeckPayloadOutputSchema,
@@ -623,7 +635,7 @@ export const getTranslations = createServerFn({ method: "POST" })
         const user = `Word or phrase: "${inputWord}". Return exactly one most common translation.`;
 
         try {
-          const raw = await callGemini("getTranslations", system, user, { json: true });
+          const raw = await callAi("getTranslations", system, user, { json: true });
           const parsed = parseJsonResponse(
             raw,
             z.object({
@@ -763,7 +775,7 @@ export const importManualCardsFromText = createServerFn({ method: "POST" })
           "Ignore empty lines, comments, page numbers, and duplicate entries. Return only JSON.\n\n" +
           sourceText;
 
-        const raw = await callGemini("importManualCardsFromText", system, user, { json: true });
+        const raw = await callAi("importManualCardsFromText", system, user, { json: true });
         const parsed = parseJsonResponse(
           raw,
           ImportedCardsOutputSchema,
@@ -817,7 +829,7 @@ export const importManualCardsFromImage = createServerFn({ method: "POST" })
           "Ignore decorative text, page numbers, headers, watermarks, and duplicates. Do not add explanations, synonyms, second meanings, parentheses, or multiple variants." +
           CARD_LENGTH_RULE;
 
-        const raw = await callGeminiParts(
+        const raw = await callAiParts(
           "importManualCardsFromImage",
           system,
           [
@@ -930,7 +942,7 @@ export const generateDeckFromUrl = createServerFn({ method: "POST" })
           `The deck name must be only a short topic name in English, without added words like Deck, Vocabulary, Words, Flashcards, Cards, or List. Do not create a deck description.\n\n` +
           `Text:\n"""${excerpt}"""`;
 
-        const raw = await callGemini("generateDeckFromUrl", system, user, { json: true });
+        const raw = await callAi("generateDeckFromUrl", system, user, { json: true });
         const parsed = parseJsonResponse<DeckPayload>(
           raw,
           DeckPayloadOutputSchema,
@@ -987,7 +999,7 @@ export const generateAssociation = createServerFn({ method: "POST" })
           '{"association":"...","story":"..."}. association is 1-2 sentences about sound, shape, or imagery. story is a short 2-3 sentence mnemonic linking the image to the meaning.';
 
         const user = `${learning.label} word: "${data.term}" — ${definition.label} translation: "${data.definition}".`;
-        const raw = await callGemini("generateAssociation", system, user, { json: true });
+        const raw = await callAi("generateAssociation", system, user, { json: true });
         const parsed = parseJsonResponse(
           raw,
           z.object({ association: z.string().optional(), story: z.string().optional() }),

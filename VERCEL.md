@@ -17,15 +17,15 @@ SUPABASE_PUBLISHABLE_KEY=<Supabase anon/public key>
 VITE_SUPABASE_PROJECT_ID=<Supabase project ref>
 VITE_SUPABASE_URL=<same base Supabase project URL>
 VITE_SUPABASE_PUBLISHABLE_KEY=<same Supabase anon/public key>
-GEMINI_API_KEY=<Google Gemini API key>
-GEMINI_MODEL=gemini-2.5-flash-lite
+OPENAI_API_KEY=<OpenAI API key, server-only>
+OPENAI_MODEL=gpt-6-luna
 SUPABASE_SERVICE_ROLE_KEY=<Supabase service-role key, server-only>
 AI_IP_HASH_SALT=<at least 32 random characters, server-only>
 ```
 
 `NITRO_PRESET=vercel` is set in `vercel.json`.
 
-`GEMINI_MODEL` is optional; the app defaults to `gemini-2.5-flash-lite` when it
+`OPENAI_MODEL` is optional; the app defaults to `gpt-6-luna` when it
 is not set.
 
 `SUPABASE_SERVICE_ROLE_KEY` is required. The AI endpoints use it to reserve and
