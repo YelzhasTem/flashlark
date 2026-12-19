@@ -41,9 +41,9 @@
 
 ## AI Keys and Models
 
-- This project uses `GEMINI_API_KEY` for direct Gemini API calls. Treat it as a secret backend/server-only key.
-- Never expose Gemini keys as `VITE_*`.
-- For student projects, default Gemini model selection to `gemini-2.5-flash-lite` unless the user explicitly asks for another model.
+- This project uses `OPENAI_API_KEY` for direct OpenAI API calls. Treat it as a secret backend/server-only key.
+- Never expose OpenAI keys as `VITE_*`.
+- Default the OpenAI model to `gpt-6-luna` (set in `OPENAI_MODEL`) unless the user explicitly asks for another model.
 
 ## Before Deploy
 

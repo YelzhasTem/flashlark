@@ -12,7 +12,7 @@
 <img src="https://img.shields.io/badge/React_19-149ECA?style=flat-square&logo=react&logoColor=white" alt="React 19">
 <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
 <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase">
-<img src="https://img.shields.io/badge/Gemini_API-8E75B2?style=flat-square&logo=googlegemini&logoColor=white" alt="Gemini API">
+<img src="https://img.shields.io/badge/OpenAI_API-412991?style=flat-square&logo=openai&logoColor=white" alt="OpenAI API">
 <img src="https://img.shields.io/badge/Capacitor_8_·_iOS-119EFF?style=flat-square&logo=capacitor&logoColor=white" alt="Capacitor 8 for iOS">
 
 <p>
@@ -103,7 +103,7 @@ flowchart LR
     W["Browser"] --> V
     I["iOS app<br/>Capacitor shell"] --> V
     V["TanStack Start on Vercel<br/>SSR + server functions"] --> S[("Supabase<br/>Auth · Postgres · RLS · Storage")]
-    V --> G["Gemini API<br/>server-side key only"]
+    V --> G["OpenAI API<br/>server-side key only"]
 
     classDef accent fill:#F0EAFF,stroke:#7132F5,color:#101114
     class V accent
@@ -138,17 +138,17 @@ Design notes for each area are in [`docs/`](docs).
 | App | TanStack Start, TanStack Router, TanStack Query, React 19, TypeScript, Vite |
 | UI | Tailwind CSS 4, Radix UI, Recharts, Lucide icons |
 | Backend | Supabase Auth, PostgreSQL, Row Level Security, Storage, 38 SQL migrations |
-| AI | Google Gemini API, called only from server functions |
+| AI | OpenAI API (Chat Completions), called only from server functions |
 | Mobile | Capacitor 8 for iOS: notifications, haptics, share, splash screen |
 | Hosting | Vercel (Nitro output) |
 
 ## Getting started
 
-**Requirements:** Node.js 22+, npm and a Supabase project. A Gemini API key is needed for AI features.
+**Requirements:** Node.js 22+, npm and a Supabase project. An OpenAI API key is needed for AI features.
 
 ```bash
 npm install
-cp .env.example .env   # fill in your Supabase and Gemini values
+cp .env.example .env   # fill in your Supabase and OpenAI values
 npm run dev
 ```
 
@@ -167,7 +167,7 @@ supabase db push
 | `npm test` | Unit tests |
 | `npm run ios:sync` · `npm run ios:open` | Sync and open the iOS project in Xcode |
 
-> **Keys:** `GEMINI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are server-only. Never put them in a `VITE_*` variable, because those are visible in the browser.
+> **Keys:** `OPENAI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are server-only. Never put them in a `VITE_*` variable, because those are visible in the browser.
 
 ## Project structure
 

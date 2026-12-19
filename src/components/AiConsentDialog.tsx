@@ -32,8 +32,8 @@ export function AiConsentDialog() {
             <div className="space-y-2">
               <p>
                 To create cards, translations, associations and reading texts, Flashlark sends the
-                words, text, web page or image you submit to Google&apos;s Gemini API. Your email
-                and account details are not sent.
+                words, text, web page or image you submit to OpenAI&apos;s API. Your email and
+                account details are not sent.
               </p>
               <p>
                 Please don&apos;t include personal or confidential information. Read more in the{" "}

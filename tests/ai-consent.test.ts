@@ -94,6 +94,6 @@ test("falls back to the browser prompt when the dialog is not mounted", async ()
   });
   assert.equal(await requestAiConsent(), true);
   assert.equal(prompts.length, 1);
-  assert.match(prompts[0], /Gemini API/);
+  assert.match(prompts[0], /OpenAI/);
   assert.equal(hasAiConsent(), true);
 });

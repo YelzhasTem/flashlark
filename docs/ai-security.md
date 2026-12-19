@@ -6,7 +6,7 @@ Flashlark treats every AI call as an authenticated, metered server operation. Br
 
 The production AI surface is limited to:
 
-| Endpoint                     | Class | Units | Minute | Hour | Day | User concurrency | Gemini output tokens |
+| Endpoint                     | Class | Units | Minute | Hour | Day | User concurrency | Output tokens |
 | ---------------------------- | ----- | ----: | -----: | ---: | --: | ---------------: | -------------------: |
 | `getTranslations`            | light |     1 |     12 |   60 | 200 |                2 |                  384 |
 | `generateAssociation`        | light |     2 |      8 |   40 | 120 |                2 |                  768 |
@@ -50,7 +50,7 @@ On Vercel, the server reads `x-vercel-forwarded-for`, falling back to Vercel's o
 
 The only user-controlled server-side URL fetch is the `generateDeckFromUrl` flow:
 
-`dashboard URL field -> authenticated server function -> AI quota/idempotency guard -> safe-url-fetch.server.ts -> bounded text extraction -> Gemini -> validated deck payload`.
+`dashboard URL field -> authenticated server function -> AI quota/idempotency guard -> safe-url-fetch.server.ts -> bounded text extraction -> OpenAI -> validated deck payload`.
 
 URL import accepts only `https:` URLs up to 2,000 characters. Credentials, Unicode or encoded control characters, malformed ports, empty or ambiguous hosts, local names, and metadata names are rejected; fragments are removed before request and redirect-loop comparison. International hostnames are canonicalized with the platform URL parser; hostnames are lowercased and a single DNS trailing dot is removed before policy checks and network use.
 
@@ -62,17 +62,17 @@ Redirects use `redirect: "manual"`, allow at most three hops, detect normalized 
 
 Only uncompressed HTML, XHTML, and plain text are accepted. DNS, connect, headers, redirects, and streaming body reads share one 10-second deadline. Responses are checked against `Content-Length`, streamed with a 512 KiB decoded byte cap even when the header is absent or false, and aborted as soon as the cap is crossed. Unsupported, compressed, binary, PDF, archive, and image content is rejected.
 
-The importer does not execute JavaScript, launch a browser, load frames, follow links, or fetch styles, images, scripts, or other subresources. It removes script, style, and markup text locally, collapses the result, and sends at most 12,000 text characters to Gemini. The complete source URL, including query parameters, is not included in the provider prompt. Model output still passes the normal strict schema, field-length, card-count, and minimum-card validation before it reaches the client.
+The importer does not execute JavaScript, launch a browser, load frames, follow links, or fetch styles, images, scripts, or other subresources. It removes script, style, and markup text locally, collapses the result, and sends at most 12,000 text characters to OpenAI. The complete source URL, including query parameters, is not included in the provider prompt. Model output still passes the normal strict schema, field-length, card-count, and minimum-card validation before it reaches the client.
 
 ## Input and provider limits
 
 The server function body limit is 3.75 MB, below Vercel's platform limit. Text, arrays, URLs, card counts, and prompt characters have endpoint-specific Zod limits. Images are at most 2.5 MB decoded and must be PNG, JPEG, or WEBP with matching magic bytes and strict base64.
 
-Gemini model selection is server-only through `GEMINI_MODEL`. Temperature, output tokens, retry count, system prompt, and response MIME are fixed in code. Provider calls have a 25-second timeout, at most one retry, and a 1 MB response-body cap. Client-supplied unknown model settings are stripped and ignored.
+OpenAI model selection is server-only through `OPENAI_MODEL`. Reasoning effort (or temperature on GPT-4 models), output tokens, retry count, system prompt, and JSON response format are fixed in code. Requests are sent with `store: false`. Provider calls have a 25-second timeout, at most one retry, and a 1 MB response-body cap. Client-supplied unknown model settings are stripped and ignored.
 
 ## Idempotency and errors
 
-Every request carries a UUID idempotency key. The database binds it to the verified user, endpoint, and request hash. A concurrent duplicate or replay never invokes Gemini again. Reusing a key with different input is rejected.
+Every request carries a UUID idempotency key. The database binds it to the verified user, endpoint, and request hash. A concurrent duplicate or replay never invokes OpenAI again. Reusing a key with different input is rejected.
 
 Expected statuses are `400` malformed input, `401` authentication, `403` authorization, `409` duplicate/in-progress, `413` excessive payload, `422` unsafe or unsupported input, `429` quota, `502` provider failure, `503` kill switch/budget/security dependency, and `504` timeout. Responses never include provider bodies, stack traces, prompts, environment variables, keys, or internal URLs.
 

@@ -26,9 +26,11 @@ assert.equal(
   7,
   "Every AI endpoint must require an idempotency key",
 );
-assert.match(aiSource, /maxOutputTokens: endpointConfig\.maxOutputTokens/);
-assert.match(aiSource, /GEMINI_TIMEOUT_MS/);
-assert.doesNotMatch(aiSource, /GEMINI_FALLBACK_MODEL/);
+assert.match(aiSource, /max_completion_tokens: endpointConfig\.maxOutputTokens/);
+assert.match(aiSource, /AI_TIMEOUT_MS/);
+assert.match(aiSource, /OPENAI_API_KEY/);
+assert.doesNotMatch(aiSource, /VITE_OPENAI/);
+assert.doesNotMatch(aiSource, /generativelanguage\.googleapis\.com/);
 assert.match(authSource, /httpError\(401/);
 assert.match(authSource, /verifySupabaseAuthorization/);
 assert.match(authSource, /Authorization: `Bearer \$\{auth\.token\}`/);

@@ -125,7 +125,7 @@ assert.match(dashboard, /remaining words were not added because a deck can conta
 assert.doesNotMatch(
   aiFunctions.slice(
     aiFunctions.indexOf("function cleanDeckPayload"),
-    aiFunctions.indexOf("function getGeminiApiKey"),
+    aiFunctions.indexOf("function getOpenAiApiKey"),
   ),
   /slice\(0, MAX_DECK_CARDS\)/,
   "AI and import card arrays must not be silently truncated",
