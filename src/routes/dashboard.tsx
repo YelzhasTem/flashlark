@@ -894,21 +894,11 @@ function Home() {
                     <TabsContent value="manual" className="mt-4 space-y-4">
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.name")}</label>
-                        <Input
-                          autoFocus
-                          placeholder={t("create.namePh")}
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                        />
+                        <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
                       </div>
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.descLabel")}</label>
-                        <Textarea
-                          placeholder={t("create.descPh")}
-                          value={desc}
-                          onChange={(e) => setDesc(e.target.value)}
-                          rows={2}
-                        />
+                        <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2} />
                       </div>
 
                       <div className="space-y-3 rounded-2xl border border-border/70 bg-muted/30 p-3">
@@ -919,7 +909,6 @@ function Home() {
                           </p>
                         </div>
                         <Textarea
-                          placeholder={t("create.import.placeholder")}
                           value={importText}
                           onChange={(e) => setImportText(e.target.value)}
                           rows={4}
@@ -1212,7 +1201,6 @@ function Home() {
                         <label className="text-sm font-medium">{t("create.name")}</label>
                         <Input
                           autoFocus
-                          placeholder={t("create.namePh")}
                           value={aiName}
                           onChange={(e) => setAiName(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && !aiLoading && handleAIGenerate()}
@@ -1221,7 +1209,6 @@ function Home() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.ai.topic")}</label>
                         <Input
-                          placeholder={t("create.ai.topicPh")}
                           value={aiTopic}
                           onChange={(e) => setAiTopic(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && !aiLoading && handleAIGenerate()}
@@ -1230,7 +1217,6 @@ function Home() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.descLabel")}</label>
                         <Textarea
-                          placeholder={t("create.descPh")}
                           value={aiDesc}
                           onChange={(e) => setAiDesc(e.target.value)}
                           rows={2}
@@ -1311,7 +1297,6 @@ function Home() {
                         <Input
                           autoFocus
                           type="url"
-                          placeholder="https://en.wikipedia.org/wiki/..."
                           value={urlInput}
                           onChange={(e) => setUrlInput(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && !urlLoading && handleUrlGenerate()}
@@ -1321,7 +1306,6 @@ function Home() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.descLabel")}</label>
                         <Textarea
-                          placeholder={t("create.descPh")}
                           value={urlDesc}
                           onChange={(e) => setUrlDesc(e.target.value)}
                           rows={2}
