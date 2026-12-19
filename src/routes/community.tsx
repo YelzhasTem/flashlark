@@ -461,7 +461,7 @@ function CommunityPage() {
               <Input
                 className="pl-10"
                 aria-label="Search public decks and collections"
-                placeholder="IELTS Vocabulary, Business English, Programming Terms..."
+                placeholder="Search decks and collections"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
