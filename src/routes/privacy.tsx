@@ -79,6 +79,11 @@ function PrivacyPage() {
             nothing is sent if you choose Not now.
           </li>
           <li>
+            <strong>Google Cloud Text-to-Speech</strong> — turns the card text you choose to hear
+            into speech when you are signed in. Only that text is sent; your email and account
+            details are not. Recordings are kept on our servers so the same word is not sent again.
+          </li>
+          <li>
             <strong>Google Fonts</strong> — delivers the app's typeface; your device requests the
             font files directly from Google.
           </li>
