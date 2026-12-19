@@ -79,7 +79,7 @@ export function UserSafetyActions({ userId, name, className }: Props) {
       setBlocked(true);
       setConfirmBlock(false);
       await queryClient.invalidateQueries();
-      toast.success(`${name} is blocked. You will no longer see their content.`);
+      toast.success("User blocked. You will no longer see their content.");
       await navigate({ to: "/community" });
     } catch (error) {
       toast.error(getUserErrorMessage(error, "Could not block this user."));
@@ -94,7 +94,7 @@ export function UserSafetyActions({ userId, name, className }: Props) {
       await unblock({ data: { userId } });
       setBlocked(false);
       await queryClient.invalidateQueries();
-      toast.success(`${name} is unblocked.`);
+      toast.success("User unblocked.");
     } catch (error) {
       toast.error(getUserErrorMessage(error, "Could not unblock this user."));
     } finally {
@@ -167,8 +167,7 @@ export function UserSafetyActions({ userId, name, className }: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle>Block {name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Their decks and collections will be hidden from you, you will stop following them, and
-              neither of you can send the other a friend request. You can unblock them later in
+              Their decks and collections will be hidden from you. You can unblock them later in
               Profile.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -194,8 +193,8 @@ export function UserSafetyActions({ userId, name, className }: Props) {
           <DialogHeader>
             <DialogTitle>Report {name}</DialogTitle>
             <DialogDescription>
-              Tell us what is wrong, for example offensive username, abusive content, or spam. We
-              review reports within 24 hours.
+              Tell us what is wrong, for example offensive or abusive content, or spam. We review
+              reports within 24 hours.
             </DialogDescription>
           </DialogHeader>
           <Textarea

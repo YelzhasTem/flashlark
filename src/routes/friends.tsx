@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Clock, Loader2, Search, UserMinus, UserPlus, Users, X } from "lucide-react";
@@ -28,6 +28,11 @@ export const Route = createFileRoute("/friends")({
       },
     ],
   }),
+  // Friends are switched off for now (no usernames, no competition between learners).
+  // The page stays in the code so it can be turned back on later.
+  beforeLoad: () => {
+    throw redirect({ to: "/dashboard", replace: true });
+  },
   component: FriendsPage,
 });
 

@@ -239,11 +239,7 @@ function PublishPage() {
 
               <label className="space-y-1.5 text-sm">
                 <span className="font-medium">Keywords</span>
-                <Input
-                  value={keywords}
-                  onChange={(event) => setKeywords(event.target.value)}
-                  placeholder="IELTS, business, travel"
-                />
+                <Input value={keywords} onChange={(event) => setKeywords(event.target.value)} />
               </label>
             </div>
 

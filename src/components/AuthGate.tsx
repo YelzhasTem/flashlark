@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { markReturningUser } from "@/lib/native";
 
 type AuthGateProps = {
   children: ReactNode;
@@ -27,7 +28,9 @@ export function AuthGate({ children, requireAuth }: AuthGateProps) {
       if (!mounted) return;
       setSession(data.session);
       setAuthReady(true);
-      if (!data.session) {
+      if (data.session) {
+        markReturningUser();
+      } else {
         navigate({ to: "/auth", search: { mode: "login" }, replace: true });
       }
     });

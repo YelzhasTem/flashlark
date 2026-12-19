@@ -71,19 +71,12 @@ export const getBlockedUsers = createServerFn({ method: "GET" })
       .eq("blocker_id", context.userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error("Could not load blocked users.");
-    const ids = (rows ?? []).map((row) => row.blocked_id);
-    const names = new Map<string, string>();
-    if (ids.length > 0) {
-      const { data: profiles } = await context.supabase
-        .from("profiles")
-        .select("user_id, username, display_name")
-        .in("user_id", ids);
-      for (const profile of profiles ?? []) {
-        names.set(profile.user_id, profile.display_name || profile.username || "User");
-      }
-    }
+    // Usernames are hidden for now, so blocked people are listed by the day they were blocked.
     return {
-      users: ids.map((id) => ({ userId: id, name: names.get(id) ?? "User" })),
+      users: (rows ?? []).map((row) => ({
+        userId: row.blocked_id,
+        name: `Blocked on ${row.created_at.slice(0, 10)}`,
+      })),
     };
   });
 

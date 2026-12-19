@@ -461,7 +461,7 @@ function CommunityPage() {
               <Input
                 className="pl-10"
                 aria-label="Search public decks and collections"
-                placeholder="IELTS Vocabulary, Business English, Programming Terms..."
+                placeholder="Search decks and collections"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -481,7 +481,8 @@ function CommunityPage() {
             </select>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            {(["search", "trending", "following", "saved"] as const).map((tab) => (
+            {/* "Following" creators is hidden while usernames are switched off. */}
+            {(["search", "trending", "saved"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"

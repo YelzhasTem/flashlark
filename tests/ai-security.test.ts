@@ -486,7 +486,7 @@ test("all public AI server functions have auth, idempotency, and fixed provider 
   assert.equal((source.match(/createServerFn\(\{ method: "POST" \}\)/g) ?? []).length, 7);
   assert.equal((source.match(/\.middleware\(\[requireSupabaseAuth\]\)/g) ?? []).length, 7);
   assert.equal((source.match(/idempotencyKey: IdempotencyKeyInput/g) ?? []).length, 7);
-  assert.match(source, /maxOutputTokens: endpointConfig\.maxOutputTokens/);
+  assert.match(source, /max_completion_tokens: endpointConfig\.maxOutputTokens/);
   assert.match(source, /signal: controller\.signal/);
   assert.doesNotMatch(source, /redirect:\s*["']follow["']/);
   assert.doesNotMatch(source, /Source: \$\{data\.url\}/);

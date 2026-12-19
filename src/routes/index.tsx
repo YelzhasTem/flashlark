@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
 import { LegalLinks } from "@/components/LegalLinks";
-import { isNativeApp } from "@/lib/native";
+import { isNativeApp, isReturningUser, markReturningUser } from "@/lib/native";
 import {
   Brain,
   Clock,
@@ -43,10 +43,16 @@ function Landing() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
+        markReturningUser();
         navigate({ to: "/dashboard", replace: true });
       } else if (isNativeApp()) {
-        // The marketing page is for the website; the app opens straight on sign-in.
-        navigate({ to: "/auth", search: { mode: "login" }, replace: true });
+        // The marketing page is for the website. The app opens on a short welcome with
+        // sign up for a first launch, and on sign in for someone who has used it before.
+        navigate({
+          to: "/auth",
+          search: { mode: isReturningUser() ? "login" : "signup" },
+          replace: true,
+        });
       } else {
         setChecking(false);
       }

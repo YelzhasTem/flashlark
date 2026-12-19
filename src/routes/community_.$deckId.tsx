@@ -251,16 +251,6 @@ function CommunityDeckPage() {
           <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
             <div>
               <h1 className="font-display text-4xl font-bold tracking-tight">{deck.title}</h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                by{" "}
-                <Link
-                  to="/creator/$userId"
-                  params={{ userId: deck.authorId }}
-                  className="font-medium text-foreground hover:text-primary"
-                >
-                  {deck.authorName}
-                </Link>
-              </p>
               <p className="mt-3 max-w-2xl text-muted-foreground">
                 {deck.description || "No description yet."}
               </p>
@@ -386,7 +376,7 @@ function CommunityDeckPage() {
             {deck && !deck.isOwner && (
               <UserSafetyActions
                 userId={deck.authorId}
-                name={deck.authorName}
+                name="this author"
                 className="mt-4 border-t border-border pt-4"
               />
             )}

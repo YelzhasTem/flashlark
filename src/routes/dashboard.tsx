@@ -6,8 +6,11 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { LegalLinks } from "@/components/LegalLinks";
 import { StreakCard } from "@/components/StreakCard";
 import { ReviewForecastCard } from "@/components/ReviewForecastCard";
+import { ReminderPromptCard } from "@/components/ReminderPromptCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CharCounter } from "@/components/CharCounter";
+import { CARD_SIDE_MAX_LENGTH, cardFitsLimit } from "@/lib/card-limits";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -402,7 +405,7 @@ function Home() {
       const term = card.term.trim();
       const definition = card.definition.trim();
       const key = `${term.toLocaleLowerCase("en-US")}::${definition.toLocaleLowerCase("en-US")}`;
-      if (!term || !definition || seen.has(key)) continue;
+      if (!term || !definition || seen.has(key) || !cardFitsLimit({ term, definition })) continue;
       seen.add(key);
       nextCards.push({ term, definition });
     }
@@ -742,7 +745,7 @@ function Home() {
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
               {t("home.kicker")}
             </p>
-            <h1 className="font-display text-4xl md:text-6xl font-extrabold leading-[1.05] tracking-tight text-foreground">
+            <h1 className="font-display text-3xl md:text-6xl font-extrabold leading-[1.05] tracking-tight text-foreground">
               {t("home.title.1")} <br />
               <span className="text-primary">{t("home.title.2")}</span> {t("home.title.3")}
             </h1>
@@ -891,21 +894,11 @@ function Home() {
                     <TabsContent value="manual" className="mt-4 space-y-4">
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.name")}</label>
-                        <Input
-                          autoFocus
-                          placeholder={t("create.namePh")}
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                        />
+                        <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
                       </div>
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.descLabel")}</label>
-                        <Textarea
-                          placeholder={t("create.descPh")}
-                          value={desc}
-                          onChange={(e) => setDesc(e.target.value)}
-                          rows={2}
-                        />
+                        <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2} />
                       </div>
 
                       <div className="space-y-3 rounded-2xl border border-border/70 bg-muted/30 p-3">
@@ -916,7 +909,6 @@ function Home() {
                           </p>
                         </div>
                         <Textarea
-                          placeholder={t("create.import.placeholder")}
                           value={importText}
                           onChange={(e) => setImportText(e.target.value)}
                           rows={4}
@@ -1012,6 +1004,7 @@ function Home() {
                             <Input
                               placeholder={`Type a ${learningLanguage.label} word`}
                               value={wordInput}
+                              maxLength={CARD_SIDE_MAX_LENGTH}
                               onChange={(e) => setWordInput(e.target.value)}
                               onKeyDown={(e) => {
                                 if (
@@ -1026,9 +1019,11 @@ function Home() {
                               }}
                               disabled={trLoading || manualCards.length >= MAX_DECK_CARDS}
                             />
+                            <CharCounter length={wordInput.length} className="-mt-1" />
                             <Input
                               placeholder={`Type a ${definitionLanguage.label} translation`}
                               value={definitionInput}
+                              maxLength={CARD_SIDE_MAX_LENGTH}
                               onChange={(e) => setDefinitionInput(e.target.value)}
                               onKeyDown={(e) => {
                                 if (
@@ -1043,6 +1038,7 @@ function Home() {
                               }}
                               disabled={trLoading || manualCards.length >= MAX_DECK_CARDS}
                             />
+                            <CharCounter length={definitionInput.length} className="-mt-1" />
                             <div className="flex flex-col gap-2 sm:flex-row">
                               <Button
                                 type="button"
@@ -1205,7 +1201,6 @@ function Home() {
                         <label className="text-sm font-medium">{t("create.name")}</label>
                         <Input
                           autoFocus
-                          placeholder={t("create.namePh")}
                           value={aiName}
                           onChange={(e) => setAiName(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && !aiLoading && handleAIGenerate()}
@@ -1214,7 +1209,6 @@ function Home() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.ai.topic")}</label>
                         <Input
-                          placeholder={t("create.ai.topicPh")}
                           value={aiTopic}
                           onChange={(e) => setAiTopic(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && !aiLoading && handleAIGenerate()}
@@ -1223,7 +1217,6 @@ function Home() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.descLabel")}</label>
                         <Textarea
-                          placeholder={t("create.descPh")}
                           value={aiDesc}
                           onChange={(e) => setAiDesc(e.target.value)}
                           rows={2}
@@ -1304,7 +1297,6 @@ function Home() {
                         <Input
                           autoFocus
                           type="url"
-                          placeholder="https://en.wikipedia.org/wiki/..."
                           value={urlInput}
                           onChange={(e) => setUrlInput(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && !urlLoading && handleUrlGenerate()}
@@ -1314,7 +1306,6 @@ function Home() {
                       <div className="space-y-2">
                         <label className="text-sm font-medium">{t("create.descLabel")}</label>
                         <Textarea
-                          placeholder={t("create.descPh")}
                           value={urlDesc}
                           onChange={(e) => setUrlDesc(e.target.value)}
                           rows={2}
@@ -1420,6 +1411,9 @@ function Home() {
           <StreakCard />
         </section>
 
+        {/* One-tap study reminders (iOS app only) */}
+        {decks.some((deck) => deck.cards.length > 0) && <ReminderPromptCard />}
+
         {/* Review forecast */}
         {decks.length > 0 && <ReviewForecastCard decks={decks} />}
 
@@ -1437,8 +1431,19 @@ function Home() {
           </div>
 
           {decks.length === 0 ? (
-            <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 p-16 text-center">
-              <p className="text-muted-foreground">{t("home.empty")}</p>
+            <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 px-6 py-12 text-center md:p-16">
+              <p className="font-display text-xl font-semibold">Start with your first deck</p>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                Make your own deck in a minute, or take a ready-made one from the community.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Button className="rounded-full" onClick={() => setOpen(true)}>
+                  <Plus className="h-4 w-4" /> {t("home.newDeck")}
+                </Button>
+                <Button asChild variant="outline" className="rounded-full bg-card">
+                  <Link to="/community">Browse ready-made decks</Link>
+                </Button>
+              </div>
             </div>
           ) : query && filteredDecks.length === 0 ? (
             <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 p-16 text-center">

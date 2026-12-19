@@ -30,6 +30,7 @@ import { Route as CommunityDeckIdRouteImport } from './routes/community_.$deckId
 import { Route as CreatorUserIdRouteImport } from './routes/creator.$userId'
 import { Route as DeckDeckIdRouteImport } from './routes/deck.$deckId'
 import { Route as DeepDeckIdRouteImport } from './routes/deep.$deckId'
+import { Route as ListenDeckIdRouteImport } from './routes/listen.$deckId'
 import { Route as RecallDeckIdRouteImport } from './routes/recall.$deckId'
 import { Route as ReverseDeckIdRouteImport } from './routes/reverse.$deckId'
 import { Route as SpeedDeckIdRouteImport } from './routes/speed.$deckId'
@@ -141,6 +142,11 @@ const DeepDeckIdRoute = DeepDeckIdRouteImport.update({
   path: '/deep/$deckId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ListenDeckIdRoute = ListenDeckIdRouteImport.update({
+  id: '/listen/$deckId',
+  path: '/listen/$deckId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecallDeckIdRoute = RecallDeckIdRouteImport.update({
   id: '/recall/$deckId',
   path: '/recall/$deckId',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/creator/$userId': typeof CreatorUserIdRoute
   '/deck/$deckId': typeof DeckDeckIdRoute
   '/deep/$deckId': typeof DeepDeckIdRoute
+  '/listen/$deckId': typeof ListenDeckIdRoute
   '/recall/$deckId': typeof RecallDeckIdRoute
   '/reverse/$deckId': typeof ReverseDeckIdRoute
   '/speed/$deckId': typeof SpeedDeckIdRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/creator/$userId': typeof CreatorUserIdRoute
   '/deck/$deckId': typeof DeckDeckIdRoute
   '/deep/$deckId': typeof DeepDeckIdRoute
+  '/listen/$deckId': typeof ListenDeckIdRoute
   '/recall/$deckId': typeof RecallDeckIdRoute
   '/reverse/$deckId': typeof ReverseDeckIdRoute
   '/speed/$deckId': typeof SpeedDeckIdRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/creator/$userId': typeof CreatorUserIdRoute
   '/deck/$deckId': typeof DeckDeckIdRoute
   '/deep/$deckId': typeof DeepDeckIdRoute
+  '/listen/$deckId': typeof ListenDeckIdRoute
   '/recall/$deckId': typeof RecallDeckIdRoute
   '/reverse/$deckId': typeof ReverseDeckIdRoute
   '/speed/$deckId': typeof SpeedDeckIdRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/creator/$userId'
     | '/deck/$deckId'
     | '/deep/$deckId'
+    | '/listen/$deckId'
     | '/recall/$deckId'
     | '/reverse/$deckId'
     | '/speed/$deckId'
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/creator/$userId'
     | '/deck/$deckId'
     | '/deep/$deckId'
+    | '/listen/$deckId'
     | '/recall/$deckId'
     | '/reverse/$deckId'
     | '/speed/$deckId'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/creator/$userId'
     | '/deck/$deckId'
     | '/deep/$deckId'
+    | '/listen/$deckId'
     | '/recall/$deckId'
     | '/reverse/$deckId'
     | '/speed/$deckId'
@@ -361,6 +373,7 @@ export interface RootRouteChildren {
   CreatorUserIdRoute: typeof CreatorUserIdRoute
   DeckDeckIdRoute: typeof DeckDeckIdRoute
   DeepDeckIdRoute: typeof DeepDeckIdRoute
+  ListenDeckIdRoute: typeof ListenDeckIdRoute
   RecallDeckIdRoute: typeof RecallDeckIdRoute
   ReverseDeckIdRoute: typeof ReverseDeckIdRoute
   SpeedDeckIdRoute: typeof SpeedDeckIdRoute
@@ -517,6 +530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeepDeckIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/listen/$deckId': {
+      id: '/listen/$deckId'
+      path: '/listen/$deckId'
+      fullPath: '/listen/$deckId'
+      preLoaderRoute: typeof ListenDeckIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recall/$deckId': {
       id: '/recall/$deckId'
       path: '/recall/$deckId'
@@ -577,6 +597,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreatorUserIdRoute: CreatorUserIdRoute,
   DeckDeckIdRoute: DeckDeckIdRoute,
   DeepDeckIdRoute: DeepDeckIdRoute,
+  ListenDeckIdRoute: ListenDeckIdRoute,
   RecallDeckIdRoute: RecallDeckIdRoute,
   ReverseDeckIdRoute: ReverseDeckIdRoute,
   SpeedDeckIdRoute: SpeedDeckIdRoute,
